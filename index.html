@@ -1,0 +1,63 @@
+<!DOCTYPE html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kimyasal İz • Yılmaz Arslantürk</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f5f2;color:#322331;font:16px/1.5 'Segoe UI',sans-serif}
+header{background:#391b35;color:#fff5ec;padding:28px max(5%,(100% - 1050px)/2) 38px}
+nav,.line{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+nav,small{font:600 12px monospace;letter-spacing:1.5px}h1{font:normal clamp(42px,6vw,69px) Georgia;margin:25px 0 6px;letter-spacing:-2px}
+header p{color:#edccde;margin:0}main{width:90%;max-width:1050px;margin:24px auto}
+button,select{font:600 15px 'Segoe UI';border:1px solid #e3d6d9;padding:10px 14px;border-radius:9px;background:white;color:#72264c;cursor:pointer}
+button:hover{background:#f7e4ec}#tabs,.grid,#inputs{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}
+#tabs button{text-align:left;padding:16px}#tabs strong{display:block;font-size:21px}#tabs span{display:block;font-size:14px;font-weight:400;margin-top:6px}
+#tabs .on{background:#812f57;color:white;border-color:#812f57}
+.grid{grid-template-columns:1fr 1fr}section,details{background:white;border:1px solid #eadfe3;border-radius:14px;padding:22px}
+#inputs{grid-template-columns:1fr 1fr;gap:15px 22px}label{font-size:14px}output{float:right;font-weight:bold}input{width:100%;accent-color:#812f57;margin:9px 0 0}
+h2{font:normal 27px Georgia;margin:5px 0 15px}#result{font:normal 39px Georgia;color:#812f57;margin:8px 0}
+.bar{height:12px;background:#f3eeee;border-radius:8px;margin:6px 0 14px;overflow:hidden}.bar div{height:100%;border-radius:8px}
+p{color:#685964;font-size:15px}summary{cursor:pointer;font-weight:600}img{width:100%}details{margin-bottom:12px}
+@media(max-width:740px){#tabs{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}#inputs{grid-template-columns:1fr}#tabs button{padding:10px}#tabs strong{font-size:17px}}
+</style>
+<header><nav><span>YA &nbsp; / &nbsp; VERİ MADENCİLİĞİ</span>Yılmaz Arslantürk</nav><h1>Kimyasal İz</h1><p>Üç üzüm çeşidini ayırt etmek için kaç laboratuvar ölçümü yeterli?</p></header>
+<main>
+<div class="line"><small>01 &nbsp; ÖLÇÜM SAYISINI SEÇ</small><button id="challenge">İki ölçümün yanıldığı örneği aç →</button></div>
+<div id="tabs"></div>
+<div class="line"><small>02 &nbsp; NUMUNEYİ İNCELE</small><div><select aria-label="Test numunesi" id="sample"></select> <button id="reset">Sıfırla</button></div></div>
+<div class="grid"><section><h2>Ölçüm değerleri</h2><div id="inputs"></div><p>Kaydırıcılar veri kümesindeki en düşük ve en yüksek değerlerle sınırlı. Değişiklikler aynı numunede modeller arasında korunur.</p></section>
+<section><small>LOJİSTİK REGRESYON</small><div id="result" aria-live="polite"></div><p id="actual"></p><div id="bars"></div><p>Çubuklar modelin tahmini sınıf olasılıklarını gösterir. Değiştirilmiş ölçümler gerçek bir numuneye karşılık gelmeyebilir.</p></section></div>
+<details><summary>6 ve 13 ölçüm de 45 doğru verdi. Hangisini seçmeli?</summary><p>Beş kez tekrarlanan beş katlı doğrulamada 13 ölçümün ortalama makro F1 puanı 0,984, altı ölçümünki 0,972. Öncelik doğrulama başarısıysa 13 ölçüm önde. Altı ölçüm daha az veri gerektiriyor. Eşdeğer olduklarını göstermek için daha geniş bir test gerekir.</p><img src="rapor/dagilim.png" alt="Üç ölçümün sınıfa göre dağılımları"></details>
+<details><summary>K-Means, çeşitleri bilmeden nasıl grupladı?</summary><p>Solda gerçek çeşitler, sağda algoritmanın bulduğu gruplar var. Renk sırası değişebilir. Her nokta bir eğitim örneğini temsil eder.</p><img src="rapor/kume.png" alt="PCA düzleminde gerçek sınıflar ve kümeler"></details>
+<p>UCI Wine · 178 numune · 133 eğitim / 45 test · A, B ve C veri kümesindeki çeşit kodlarıdır.</p>
+</main>
+<script src="veri.js"></script><script src="model.js"></script><script>
+const get=id=>document.getElementById(id), letters='ABC', fmt=(v,n=2)=>v.toFixed(n).replace('.',',');
+let model=D.models[2], index=0, row, step=0;
+const errors=D.truth.map((t,i)=>t===D.models[0].pred[i]?-1:i).filter(i=>i>=0);
+D.test.forEach((_,i)=>get('sample').add(new Option('Numune '+(i+1),i)));
+function update(){
+ const prob=predict(model,row), c=prob.indexOf(Math.max(...prob));
+ get('result').textContent='Çeşit '+letters[c];
+ get('actual').textContent=row.some((v,i)=>v!==D.test[index][i])?'Değiştirilmiş numune · Gerçek sınıf bilinmiyor':'Gerçek çeşit '+letters[D.truth[index]]+' · '+(c===D.truth[index]?'Doğru tahmin':'Yanlış tahmin');
+ get('bars').innerHTML=prob.map((v,i)=>'<div class="line">Çeşit '+letters[i]+'<strong>%'+fmt(100*v,1)+'</strong></div><div class="bar"><div style="width:'+v*100+'%;background:'+['#853259','#007d78','#c16c0f'][i]+'"></div></div>').join('');
+}
+function render(){
+ get('tabs').replaceChildren();get('inputs').replaceChildren();
+ D.models.forEach(m=>{
+  const btn=document.createElement('button');
+  btn.className=model===m?'on':'';
+  btn.innerHTML='<strong>'+m.k+' ölçüm</strong><span>Test '+m.pred.filter((v,i)=>v===D.truth[i]).length+'/45 doğru<br>Doğrulama F1 '+fmt(m.cv,3)+'</span>';
+  btn.onclick=()=>{model=m;render()};get('tabs').append(btn);
+ });
+ model.ids.forEach(i=>{
+  const label=document.createElement('label'),out=document.createElement('output'),slider=document.createElement('input');
+  slider.type='range';slider.min=D.lo[i];slider.max=D.hi[i];slider.step=[4,12].includes(i)?1:.01;
+  slider.value=row[i];out.value=fmt(row[i],slider.step==='1'?0:2);
+  slider.oninput=()=>{row[i]=+slider.value;out.value=fmt(row[i],slider.step==='1'?0:2);update()};
+  label.append(out,D.names[i],slider);get('inputs').append(label);
+ });update();
+}
+function load(i){index=i;get('sample').value=i;row=D.test[i].slice();render()}
+get('sample').onchange=e=>load(+e.target.value);
+get('reset').onclick=()=>load(index);
+get('challenge').onclick=()=>{model=D.models[0];load(errors[step++%errors.length])};
+load(errors[0]);
+</script></html>
